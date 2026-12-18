@@ -10,7 +10,6 @@ use gpui_util::{
     ResultExt as _,
     collections::{FxHashMap, FxHashSet},
 };
-use http_client::Url;
 use log::Level;
 use smallvec::SmallVec;
 use std::{
@@ -21,6 +20,7 @@ use std::{
     rc::{Rc, Weak},
     time::{Duration, Instant},
 };
+use url::Url;
 
 use x11rb::{
     connection::{Connection, RequestConnection},

@@ -28,7 +28,8 @@ pub fn headless() -> gpui::Application {
 /// switch later with [`gpui::App::request_windowing`].
 #[cfg(all(
     any(target_os = "linux", target_os = "freebsd"),
-    not(target_env = "ohos")
+    not(target_env = "ohos"),
+    feature = "linux",
 ))]
 pub fn linux(allowed_modes: gpui::WindowingModes) -> gpui::Application {
     gpui::Application::with_platform(gpui_platform_linux::linux_platform(allowed_modes))
@@ -69,15 +70,23 @@ pub fn current_platform(headless: bool) -> Rc<dyn Platform> {
         ),
         all(
             any(target_os = "linux", target_os = "freebsd"),
-            not(target_env = "ohos")
+            not(target_env = "ohos"),
+            feature = "linux",
         ) => gpui_platform_linux::current_platform(headless),
+        all(
+            any(target_os = "linux", target_os = "freebsd"),
+            not(target_env = "ohos"),
+            not(feature = "linux"),
+        ) => {
+            unreachable!("Linux feature is not enabled")
+        }
         target_family = "wasm" => {
             let _ = headless;
             Rc::new(gpui_platform_web::WebPlatform::new_with_backend(
                 true,
                 gpui_platform_web::WebBackendPreference::Auto,
             ))
-        },
+        }
     }
 }
 
@@ -112,7 +121,9 @@ pub fn current_headless_renderer() -> anyhow::Result<Option<Box<dyn gpui::Platfo
         target_os = "macos" => Ok(Some(Box::new(
             gpui_platform_macos::metal_renderer::MetalHeadlessRenderer::new()?,
         ))),
-        target_os = "linux" => Ok(Some(Box::new(gpui_renderer_wgpu::WgpuHeadlessRenderer::new()?))),
+        target_os = "linux" => Ok(Some(Box::new(
+            gpui_renderer_wgpu::WgpuHeadlessRenderer::new()?,
+        ))),
         target_os = "windows" => Ok(Some(Box::new(
             gpui_platform_windows::D3D11HeadlessRenderer::new()?,
         ))),

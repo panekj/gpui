@@ -3,6 +3,7 @@
 #![allow(clippy::type_complexity)] // Not useful, GPUI makes heavy use of callbacks
 
 pub extern crate accesskit;
+#[cfg(feature = "http")]
 pub extern crate http_client;
 #[cfg(any(test, feature = "test-support"))]
 pub extern crate proptest;

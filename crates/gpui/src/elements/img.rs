@@ -10,6 +10,7 @@ use anyhow::{Result, anyhow};
 use futures::{AsyncReadExt as _, Future};
 use gpui_scheduler::Instant;
 use gpui_util::ResultExt;
+#[cfg(feature = "http")]
 use http_client::{
     AsyncBody, HttpClient, HttpRequestExt as _, RedirectPolicy, Request,
     http::header::CONTENT_LENGTH,
@@ -627,7 +628,9 @@ impl Asset for ImageAssetLoader {
         source: Self::Source,
         cx: &mut App,
     ) -> impl Future<Output = Self::Output> + Send + 'static {
+        #[cfg(feature = "http")]
         let client = cx.http_client();
+
         // TODO: Can we make SVGs always rescale?
         // let scale_factor = cx.scale_factor();
         let svg_renderer = cx.svg_renderer();
@@ -635,6 +638,13 @@ impl Asset for ImageAssetLoader {
         async move {
             let bytes = match source.clone() {
                 Resource::Path(path) => read_local_image(&path, MAX_LOCAL_IMAGE_BYTES)?,
+                #[cfg(not(feature = "http"))]
+                Resource::Uri(_) => {
+                    return Err(ImageCacheError::Other(Arc::new(anyhow::anyhow!(
+                        "URI based sources not supported without `http` feature"
+                    ))));
+                }
+                #[cfg(feature = "http")]
                 Resource::Uri(uri) => {
                     fetch_remote_image(client, &uri, MAX_REMOTE_IMAGE_BYTES).await?
                 }
@@ -708,6 +718,7 @@ fn read_at_most(
     Ok((bytes.len() as u64 <= max_bytes).then_some(bytes))
 }
 
+#[cfg(feature = "http")]
 async fn fetch_remote_image(
     client: Arc<dyn HttpClient>,
     uri: &SharedUri,
@@ -779,6 +790,7 @@ pub enum ImageCacheError {
     /// An error that occurred while reading the image from disk.
     #[error("IO error: {0}")]
     Io(Arc<std::io::Error>),
+    #[cfg(feature = "http")]
     /// An error that occurred while processing an image.
     #[error("unexpected http status for {uri}: {status}, body: {body}")]
     BadStatus {
